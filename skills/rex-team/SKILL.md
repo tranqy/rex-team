@@ -1,0 +1,73 @@
+---
+name: rex-team
+description: Set up or migrate a project's Rex agent team - the `.rex/` folder, a named lead, and a roster. Use when Aaron asks to set up, standardize, or migrate a Rex team, lead, or roster in a folder, or to move a Herdr team (`.herdr/`) to Rex.
+argument-hint: "[lead title, default: lead]"
+---
+
+# Rex team setup
+
+Gives the current project the machine's standard Rex team: one **lead** Aaron talks to, and a roster the lead staffs from. `/start_rex_lead` starts whichever lead the project defines. Every project uses the same shape, so any agent can find any project's lead and rules.
+
+The lead's operating rules live in one place, [`LEAD-PROTOCOL.md`](LEAD-PROTOCOL.md), which every project's lead reads on start. This skill only creates the project files that point at it.
+
+## The standard
+
+| Thing | Rule | Example (`~/projects/bank-twin`, title `ceo`) |
+|---|---|---|
+| Folder | `.rex/` at the project root | `.rex/roster.toml` |
+| Slug | project folder name, lowercased, `[a-z0-9-]` | `bank-twin` |
+| Session label | the slug | `bank-twin` |
+| Title | the lead's role word; `lead` unless Aaron picks another | `ceo` |
+| Lead name: the label of its tab and its pane | `<slug>-<title>` | `bank-twin-ceo` |
+| Start command | `/start_rex_lead`, the same in every project | reads `[lead]` from `.rex/roster.toml` |
+| Prefix | 2 to 4 letters, unique among `.rex/roster.toml` and `.herdr/roster.toml` files on this machine | `bt` |
+| Team tab label | `<prefix>-<team>` | `bt-core` |
+| Member name: its pane label | `<prefix>-<team>-<role>` | `bt-core-dev` |
+
+Keep names to 1 to 32 of `a-z 0-9 - _`. Rex accepts any label and does not keep labels unique, so the slug and prefix are what keep names from colliding. How labels, tabs and block IDs work at run time is in [`LEAD-PROTOCOL.md`](LEAD-PROTOCOL.md).
+
+```
+.rex/
+  roster.toml          lead, prefix, agent kinds, defaults
+  lead.md              the lead's project brief: mission, what is Aaron's to decide, outputs, project rules
+  roles/<role>.md      one brief per member role
+  teams/<team>.toml    purpose, outputs, cwd, members
+  handoffs/lead.md     what the last lead left; handoffs/<team>/<date>.md per team
+  state/active.json    which teams and members are open now
+```
+
+Rex reads nothing from a project folder (its config is `~/.config/rex/init.lua`), so `.rex/` is ours alone.
+
+## Steps
+
+1. **Read the project.** Read the README and any `CLAUDE.md` / `AGENTS.md`. Look for an existing team: `.rex/`, `.herdr/`, `.agents/team/roster.json`, `roster/`, `.claude/commands/*lead*`, `.claude/skills/{lead,ceo,cmo}*`, `.claude/agents/`. An existing team means this is a migration: go to [`MIGRATION.md`](MIGRATION.md) and return here at step 6. Done when you can say what the project is for and that it has no team yet.
+
+2. **Fix the names.** Slug from the folder; title from the argument or `lead`; prefix by proposing one and checking it is free:
+
+   ```bash
+   grep -hs '^prefix' ~/projects/*/.rex/roster.toml ~/projects/*/*/.rex/roster.toml ~/projects/*/.herdr/roster.toml ~/projects/*/*/.herdr/roster.toml
+   rex ls -q --short=false | while read -r s; do rex block ls -s "$s" --json | jq -r '.blocks[].label'; done | sort -u
+   rex ls --json | jq -r '.sessions[].label'
+   ```
+
+   The listings only see what is running. Agents the machine messages by name are taken even while they are stopped; check the global instructions too:
+
+   ```bash
+   grep -ohE '(agent=|-b )[a-z0-9_-]+' ~/.claude/CLAUDE.md | sort -u
+   ```
+
+   Done when `<slug>-<title>` and the prefix collide with no roster file, no live pane or session label and no name the global instructions use.
+
+3. **Propose the roster to Aaron** before writing: the lead's mission in two sentences, three to six roles, and the teams the project's real work calls for (derive them from the README and recent git history, not from a generic list). Each team names its output location. Done when Aaron has agreed or adjusted it.
+
+4. **Write the files** from [`templates/`](templates/): `roster.toml` (its `[agents.claude].command` starts with the sandbox launcher, as in the template), `lead.md`, one `roles/<role>.md` per role, one `teams/<team>.toml` per team, an empty `handoffs/lead.md`, and `state/active.json`. Fill every `<placeholder>`; `grep -rn '<[a-z-]*>' .rex` returns nothing when done.
+
+5. **Note it in the README.** Add the section from `templates/readme-section.md` to the project README (create a README if there is none). If the project has a `CLAUDE.md` or `AGENTS.md`, add the two-line pointer from the same template so members started there find their brief.
+
+6. **Decide what git sees.** Check `git remote -v` and `git log --format=%an | sort | uniq -c`.
+   - Aaron's own repo: leave the files for him to commit.
+   - A repo other people commit to: ask Aaron whether the team is shared. If it is personal, add `.rex/` to `.git/info/exclude` and tell him the README section is the only visible change (offer to leave it out too).
+
+7. **Verify and hand over.** `python3 -c "import tomllib,sys,glob; [tomllib.load(open(f,'rb')) for f in ['.rex/roster.toml',*glob.glob('.rex/teams/*.toml')]]"` parses clean. Tell Aaron: the lead name, the prefix, and the teams.
+
+Leave starting the lead to Aaron: he runs `/start_rex_lead` in the pane he wants as the lead tab.
