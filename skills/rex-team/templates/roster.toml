@@ -1,0 +1,30 @@
+# Rex team for <slug>. Standard: ~/.claude/skills/rex-team/SKILL.md
+# Rex does not keep pane labels unique. The slug and prefix keep this team's names its own,
+# and the lead checks a name is free before it starts a member.
+
+prefix = "<prefix>"            # every team tab and member this lead opens starts with "<prefix>-"
+
+[lead]
+name = "<slug>-<title>"        # the label of the lead's tab AND pane; the lead sets both on start
+title = "<title>"              # the role word in the name; started with /start_rex_lead
+kind = "claude"
+brief = "lead.md"
+
+# command: the argv after `rex run ... --`; the member's first task is appended.
+# It starts with `safe`, the sandbox launcher: Rex starts programs outside the sandbox.
+# A member with a Claude agent definition appends: --agent <definition>
+[agents.claude]
+kind = "claude"
+use_for = "the default seat: planning, authoring, code, review"
+command = ["safe", "claude", "--dangerously-skip-permissions"]
+
+# Add a kind only when a team uses it, e.g.:
+# [agents.codex]
+# kind = "codex"
+# use_for = "independent second-opinion review"
+# command = ["safe", "codex"]     # not yet tried under Rex; try it before a team depends on it
+
+[defaults]
+cwd = "<absolute project path>"
+session = "<slug>"              # the label of the Rex session the lead and its team tabs live in
+max_live_members = 4

@@ -1,0 +1,7 @@
+{
+  "updated": "<ISO timestamp>",
+  "updated_by": "<slug>-<title>",
+  "lead": { "name": "<slug>-<title>", "tab": "<slug>-<title>", "block": "" },
+  "teams": {},
+  "history": []
+}
