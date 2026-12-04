@@ -56,7 +56,8 @@ Known limits, as of Rex 1.0.1:
 
 - A report types into the lead's input box, so it can collide with what Aaron is typing and can arrive late.
 - Inside Agent Safehouse, `sh` and `bash` scripts cannot find `rex` on `PATH` (the lookup is denied; running it is not). `rex-tell` and `install.sh` fall back to `$REX_BIN_DIR/rex`.
-- Not yet tried: Codex members, remote hosts, and whether Rex's session restore brings a member back through `safe` or as a bare `claude`. Check the last one with the `staging` agent before a team relies on restore.
+- Rex's session restore does not bring members back. A member's resume record is the full `safe claude …` command, which no trust rule covers, so after a Rex server restart its pane returns as a plain shell with the member's label. The lead restarts it through `safe`. (A `resume.trust` rule for `safe` in `~/.config/rex/init.lua` would change this; a Claude started without `safe` would be resumed without it.)
+- Not yet tried: Codex members and remote hosts.
 
 ## What is here
 

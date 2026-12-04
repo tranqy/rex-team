@@ -39,7 +39,7 @@ Rex is one server and one CLI, `rex`. A **session** holds a project's tabs. A **
    rex block ls --json | jq -r --arg p "<prefix>-" '.blocks[] | select(.label | startswith($p)) | "\(.block_id) \(.label)"'
    ```
 
-   Members do not end when a lead ends, and they survive a restart of the Rex app, so expect to find some. Match by label first, then by the block ID in `active.json`. Fix `active.json` to match what is live. Members that `active.json` does not explain are leftovers: sweep them (below).
+   Members do not end when a lead ends, and they keep running when the Rex app closes, so expect to find some. After a restart of the Rex server a member is not resumed: its pane comes back as a plain shell that still carries the member's label (`program_status` has no record and `process` shows a shell in the foreground). Close such a pane, and start the member again through `safe` only if its task is still needed. Match by label first, then by the block ID in `active.json`. Fix `active.json` to match what is live. Members that `active.json` does not explain are leftovers: sweep them (below).
 5. **Report to Aaron** in a few lines: what is open, what each team was last doing, what is waiting on him, what you propose now. Reopening a closed team is his call.
 
 ## Your team lives in tabs
@@ -99,7 +99,7 @@ Rex is one server and one CLI, `rex`. A **session** holds a project's tabs. A **
 
 ## Shut down early
 
-Idle agents cost memory and tokens and clutter Aaron's window. Nothing in Rex closes a member for you: a member outlives your session and a restart of the app. A member exists for one task; a closed member costs nothing to reopen because its handoff carries the state.
+Idle agents cost memory and tokens and clutter Aaron's window. Nothing in Rex closes a member for you: a member outlives your session and the Rex app closing. A member exists for one task; a closed member costs nothing to reopen because its handoff carries the state.
 
 - **Close a member the moment its work is verified.** Ask it for a handoff in `.rex/handoffs/<team>/<date>.md` (skip this for a one-shot answer you already have), confirm the file exists, then `rex block close <block ID>`. A tab closes by itself with its last pane. Update `active.json` in the same breath.
 - **Keep a member only for a named next task** that starts this session and needs its context. "Might be useful later" is a reason to close.
