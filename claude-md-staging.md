@@ -11,4 +11,4 @@ When you hit a sandbox denial (`Operation not permitted`, `deny(1)`, missing bin
 
 Grants take effect only in **new** safehouse sessions, because the policy is built at launch. After `staging` confirms a grant, ask the user to restart your session, or continue without the grant. `staging` keeps its roster and a log of every grant in `~/.config/agent-safehouse/ROSTER.md`.
 
-Inside the sandbox, `sh` and `bash` scripts may not find `rex` on `PATH` even though your own shell runs it. Call it as `"$REX_BIN_DIR/rex"` in a script.
+In a sandbox started before 2026-12-05, `sh` and `bash` scripts cannot find `rex` on `PATH` even though your own shell runs it. Scripts that may run there call it as `"$REX_BIN_DIR/rex"` when `command -v rex` fails.
