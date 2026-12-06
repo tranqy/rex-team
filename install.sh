@@ -5,11 +5,12 @@
 #   ./install.sh --check          report what is installed, change nothing
 #   --claude-md FILE              write the sections into FILE (the source, when the live
 #                                 ~/.claude/CLAUDE.md is a copy of a file kept elsewhere)
-#   --staging-md FILE|none        this machine's staging section instead of claude-md-staging.md
-#                                 (which describes the Mac's Agent Safehouse); none skips it
+#   --staging-md FILE|none        a section telling agents how to ask this machine's `staging` agent
+#                                 for sandbox permissions; none skips it. Default: none, or
+#                                 mac/claude-md-staging.md when ~/.config/agent-safehouse exists
 # Settings a machine always needs go in ~/.config/rex-team/install.env as KEY=value lines
 # (CLAUDE_MD=..., STAGING_MD=...), so a plain re-run does the right thing. Flags win over it.
-# It leaves the Herdr team standard (herdr-team) alone: both can be installed side by side.
+# It leaves other sections of CLAUDE.md alone (a Herdr team standard can be installed side by side).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS="$HOME/.claude/skills"
@@ -17,7 +18,8 @@ AGENTS_SKILLS="$HOME/.agents/skills"      # shared skills folder other agent CLI
 BIN="$HOME/.local/bin"
 LIVE_MD="$HOME/.claude/CLAUDE.md"
 CLAUDE_MD="$LIVE_MD"
-STAGING_MD="$ROOT/claude-md-staging.md"
+STAGING_MD=none                           # optional; see --staging-md
+[ -d "$HOME/.config/agent-safehouse" ] && STAGING_MD="$ROOT/mac/claude-md-staging.md"
 MACHINE_ENV="$HOME/.config/rex-team/install.env"
 CHECK=0
 
@@ -37,7 +39,7 @@ while [ $# -gt 0 ]; do
     --check) CHECK=1 ;;
     --claude-md) CLAUDE_MD="$(expand "${2:?--claude-md needs a file}")"; shift ;;
     --staging-md) v="${2:?--staging-md needs a file or none}"; [ "$v" = none ] && STAGING_MD=none || STAGING_MD="$(expand "$v")"; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
   shift
@@ -57,9 +59,9 @@ if "$REX" version >/dev/null 2>&1; then
 else
   say "rex: NOT INSTALLED (install Rex from https://www.superlogical.com/rex; then run 'rex skill setup')"
 fi
-have jq   && say "jq: present" || say "jq: MISSING (leads and rex-tell use it to read rex JSON; brew install jq)"
+have jq   && say "jq: present" || say "jq: MISSING (leads and rex-tell use it to read rex JSON; install it with your package manager)"
 have safe && say "safe (sandbox launcher): $(command -v safe)" \
-          || say "safe: MISSING. Team members start as 'safe claude ...'. On a Mac, mac/install-rex-grants.sh writes it (see mac/README.md)"
+          || say "safe: MISSING. Team members start as 'safe claude ...'. See 'The sandbox launcher' in README.md; for Agent Safehouse on a Mac, mac/install-rex-grants.sh writes it"
 
 # --- can a sandboxed member see its pane and reach Rex? ----------------------
 # Members start as `safe claude ...`; without this they can't find their pane or report.
@@ -72,7 +74,7 @@ if have safe && [ -n "${REX_BLOCK:-}" ]; then
     if printf '%s\n' "$seen" | head -1 | grep -qxF "$REX_BLOCK" && printf '%s\n' "$seen" | grep -qF "$REX_BLOCK\""; then
       say "sandbox -> Rex: ok (safe sees REX_BLOCK and reaches the Rex server)"
     else
-      say "sandbox -> Rex: NOT OK. Sandboxed members can't see their pane or reach Rex. On a Mac: bash $ROOT/mac/install-rex-grants.sh --check, then without --check (the machine owner's decision; see mac/README.md)"
+      say "sandbox -> Rex: NOT OK. Sandboxed members can't see their pane or reach Rex. Your sandbox must pass the REX_* variables and allow Rex's socket (README.md, 'The sandbox launcher'). For Agent Safehouse on a Mac: bash $ROOT/mac/install-rex-grants.sh --check, then without --check (the machine owner's decision; see mac/README.md)"
     fi
   fi
 elif have safe; then
@@ -123,7 +125,7 @@ PY
 [ "$CLAUDE_MD" = "$LIVE_MD" ] || say "CLAUDE.md: sections go to the source file $CLAUDE_MD"
 sync_section "$ROOT/claude-md-section.md"
 if [ "$STAGING_MD" = none ]; then
-  say "CLAUDE.md staging section: skipped (STAGING_MD=none)"
+  say "CLAUDE.md staging section: skipped (none set for this machine)"
 elif [ -f "$STAGING_MD" ]; then
   sync_section "$STAGING_MD"
 else
