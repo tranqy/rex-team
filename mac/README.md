@@ -49,7 +49,7 @@ Run these in a **plain shell in a Rex pane**, not inside `safe` or `safehouse`: 
    ~/projects/rex-team/install.sh       # skills, rex-tell, CLAUDE.md sections; its check now covers step 3
    ```
 
-7. **Start staging.** Open a Rex session and label it `staging` (`rex new staging`, or `rex session rename <session> staging`). In a tab there: `cd ~/.config/agent-safehouse && claude`, then `/start_rex_lead`. The lead labels its pane and tab `staging`. Every other agent finds it by that session and pane label, so both must be exactly `staging`.
+7. **Start staging.** In any Rex tab: `cd ~/.config/agent-safehouse && claude`, then `/start_rex_lead`. On start the lead labels its pane and tab `staging` and moves its tab into a session labelled `staging` (`LEAD-PROTOCOL.md`, On start). Every other agent finds it by that session and pane label, so both must be exactly `staging`.
 
 ## Check it worked
 
