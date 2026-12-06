@@ -49,7 +49,14 @@ Run these in a **plain shell in a Rex pane**, not inside `safe` or `safehouse`: 
    ~/projects/rex-team/install.sh       # skills, rex-tell, CLAUDE.md sections; its check now covers step 3
    ```
 
-7. **Start staging.** In any Rex tab: `cd ~/.config/agent-safehouse && claude`, then `/start_rex_lead`. On start the lead labels its pane and tab `staging` and moves its tab into a session labelled `staging` (`LEAD-PROTOCOL.md`, On start). Every other agent finds it by that session and pane label, so both must be exactly `staging`.
+7. **Keep staging in prompting mode:**
+
+   ```sh
+   mkdir -p ~/.config/agent-safehouse/.claude
+   [ -f ~/.config/agent-safehouse/.claude/settings.json ] || printf '{\n  "permissions": {\n    "defaultMode": "default"\n  }\n}\n' > ~/.config/agent-safehouse/.claude/settings.json
+   ```
+
+8. **Start staging.** In any Rex tab: `cd ~/.config/agent-safehouse && claude`, then `/start_rex_lead`. On start the lead labels its pane and tab `staging` and moves its tab into a session labelled `staging` (`LEAD-PROTOCOL.md`, On start). Every other agent finds it by that session and pane label, so both must be exactly `staging`.
 
 ## Check it worked
 
@@ -79,6 +86,7 @@ touch ~/.local/bin/.w                                    # Operation not permitt
 - **Without the grant, `sh`/`bash` scripts can't find `rex` on `PATH`** inside the sandbox even when the agent's own shell can. With it, `command -v rex` works; `rex-tell` keeps its `$REX_BIN_DIR/rex` fallback for older sandboxes.
 - **Rex is a way out of the sandbox.** Anything that can connect to its socket can `rex run` a program outside it. The team standard needs that (members report through it), so it's a known gap, not a bug; the staging team's `audit` brief lists it. herdr-core is the same.
 - **Look outside the repo for things that message the lead.** On marge a weekly launchd job (`~/.local/bin/storage-tidy`, `~/Library/LaunchAgents/local.marge.storage.plist`) alerted staging with `hc send`. It now tries the Rex pane labelled `staging` first. `MIGRATION.md` step 3 greps `~/.local/bin` and `~/Library/LaunchAgents` for this.
+- **Staging must run in default (prompting) mode, not auto mode.** Outside the sandbox, the permission prompts are its only guard. Auto mode replaces them with an automatic check that refuses edits to the sandbox policy as "undermining oversight", with no prompt to override, so staging can't do its job. Put `{"permissions": {"defaultMode": "default"}}` in `~/.config/agent-safehouse/.claude/settings.json`; step 7 assumes it.
 - **Safehouse gives read-write access to the folder you start in.** `safe claude` started from `~` can write the whole home folder. Start agents from their project folder.
 
 ## Trying a change on scratch copies
