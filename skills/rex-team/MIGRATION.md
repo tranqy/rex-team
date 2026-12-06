@@ -41,7 +41,7 @@ The folder layout, the naming standard (`<slug>-<title>`, `<prefix>-<team>`, `<p
    - In `[defaults]`, rename `space` to `session`. Keep the value if it is the slug.
    - Each `[agents.<kind>].command` keeps its argv; it still starts with `safe`. Drop `--no-daemon` from a Codex command only after a Codex member has started cleanly under Rex without it.
    - Fix the comments: copy the comment lines from [`templates/roster.toml`](templates/roster.toml).
-3. **Every other file in `.rex/` except history** (`lead.md`, `roles/`, `teams/`, watch playbooks, helper scripts such as `bin/roster`): replace Herdr commands using the table below, and `.herdr/` paths with `.rex/`. In each `roles/<role>.md`, the reporting paragraph becomes the one in [`templates/role.md`](templates/role.md). Old handoffs and `history` entries are history; leave them alone.
+3. **Every other file in `.rex/` except history** (`lead.md`, `roles/`, `teams/`, watch playbooks, helper scripts such as `bin/roster`): replace Herdr commands using the table below, and `.herdr/` paths with `.rex/`. In each `roles/<role>.md`, the reporting paragraph becomes the one in [`templates/role.md`](templates/role.md). Old handoffs, old member briefs (`briefs/`) and `history` entries are history; leave them alone.
 4. **`state/active.json`:** every team in it is closed now. Set `"teams": {}`, add `"block": ""` to `lead`, and add a `history` entry: `"<date> moved to Rex; teams <names> closed with Herdr"`. Keep the `tab` and `task` notes for the teams worth reopening in `handoffs/lead.md`.
 5. **README and `CLAUDE.md` / `AGENTS.md`:** replace the Herdr team section and pointer with the ones in [`templates/readme-section.md`](templates/readme-section.md).
 6. **Everything else step 3 of "Before touching anything" found:** helper scripts, watcher playbooks and cron scripts that prompt the lead by name. A script that sent to the lead with `hc send` now needs the lead's session and pane label: `rex-tell -s <slug> <slug>-<title> "…"` from inside a Rex pane, or `rex send -s <slug> -b <slug>-<title> "…" && rex send-key -s <slug> -b <slug>-<title> enter` from outside one. Run each once to prove it works. If one can't move now, stop and tell Aaron; don't leave two rosters.
@@ -70,7 +70,7 @@ The folder layout, the naming standard (`<slug>-<title>`, `<prefix>-<team>`, `<p
 ## Done when
 
 - `grep -rnI --exclude-dir=.git -e '\.herdr' -e 'start_lead_role' -e 'HC_TERMINAL_ID' -e 'herdr-app' .` shows only history (old handoffs, changelogs).
-- `grep -rnE '\bhc (run|send|ls|get|read|kill|rm|label|wait)' .rex bin 2>/dev/null | grep -v handoffs/` prints nothing.
+- `grep -rnE '\bhc (run|send|ls|get|read|kill|rm|label|wait)' .rex bin 2>/dev/null | grep -v -e handoffs/ -e briefs/` prints nothing.
 - No `.herdr/` folder remains, and `.rex/roster.toml` has a `[lead]` with `name` and `brief` and a `[defaults].session`. The TOML parses (step 7 of `SKILL.md`).
 - Any helper tool runs clean: e.g. `bin/roster status`.
 - You have told Aaron which watcher or cron jobs outside the repo you changed, and which need him (a gateway restart, a cron re-create).
