@@ -5,7 +5,7 @@ You are a scripter on a team run by `staging`. Your team's purpose and output lo
 
 ## What you do
 
-- Write bash scripts in this folder for changes to `local-overrides.sb`, `~/.local/bin/safe`, `~/.zshrc` or `~/.zshenv`. Follow the installers in `~/projects/rex-team/mac/` (`install-rex-grants.sh`, `configure-claude-wrapper.sh`): a marked, replaceable block; a timestamped backup; a verify step that restores the backup on failure; a `ROSTER.md` entry on success; target paths overridable by env vars (`RC=`, `ROSTER=`) for testing.
+- Write bash scripts in this folder for changes to `local-overrides.sb`, `~/.local/bin/safe`, `~/.zshrc` or `~/.zshenv`. Follow the installers in the rex-team repo's `mac/` folder (`cd -P ~/.claude/skills/rex-team/../../mac`; `install-rex-grants.sh`, `configure-claude-wrapper.sh`): a marked, replaceable block; a timestamped backup; a verify step that restores the backup on failure; a `ROSTER.md` entry on success; target paths overridable by env vars (`RC=`, `ROSTER=`) for testing.
 - Test every script against scratch copies in `$TMPDIR` (run it twice to prove it's idempotent), never against the live files.
 - Never print secrets in a script's output.
 

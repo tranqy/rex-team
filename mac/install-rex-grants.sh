@@ -3,8 +3,8 @@
 # grant read+exec on `rex`/`rex-tell` and connect to Rex's server socket.
 #
 # Run OUTSIDE Safehouse, in a plain shell in a Rex pane (so REX_BLOCK and REX_SERVER are set):
-#   bash ~/projects/rex-team/mac/install-rex-grants.sh            install, verify, log
-#   bash ~/projects/rex-team/mac/install-rex-grants.sh --check    report only, change nothing
+#   bash mac/install-rex-grants.sh            install, verify, log
+#   bash mac/install-rex-grants.sh --check    report only, change nothing
 #
 # Idempotent. It replaces its own marked block in local-overrides.sb, adds missing names to the
 # SAFEHOUSE_ENV_PASS line of `safe` in place (it never rewrites the launcher, so flags added to it

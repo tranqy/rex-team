@@ -17,4 +17,4 @@ When done or stuck, report to the lead in under ten lines with `rex-tell <lead b
 ## Limits
 
 - Read-only. Never edit the policy, `ROSTER.md`, or any tool's config.
-- Narrowing or removing a grant is Aaron's decision; you propose, with evidence.
+- Narrowing or removing a grant is the user's decision; you propose, with evidence.

@@ -6,19 +6,21 @@
 #
 # Refuses to overwrite an existing .rex/. A machine whose staging team is still in Herdr (.herdr/)
 # migrates it instead: skills/rex-team/MIGRATION.md. Test target can be redirected: DEST=.
+# The prefix check looks for other rosters under PROJECTS= (default ~/projects).
 set -euo pipefail
 
 prefix="${1:-}"
 [[ "$prefix" =~ ^[a-z]{2,4}$ ]] || { echo "usage: $0 <prefix>   (2-4 lowercase letters, e.g. the host's initial + st)" >&2; exit 2; }
 SRC="$(cd "$(dirname "$0")" && pwd)/staging-team"
 DEST="${DEST:-$HOME/.config/agent-safehouse}"
+PROJECTS="${PROJECTS:-$HOME/projects}"   # where this machine keeps its projects (for the prefix check)
 host=$(hostname -s | tr '[:upper:]' '[:lower:]')
 
 [ -e "$DEST/.rex" ] && { echo "$DEST/.rex already exists; leaving it alone." >&2; exit 1; }
 [ -e "$DEST/.herdr" ] && { echo "$DEST/.herdr exists: migrate it (skills/rex-team/MIGRATION.md) instead of writing a new team." >&2; exit 1; }
 
 # The prefix must not be used by another roster or a live pane label.
-for f in "$HOME"/.config/agent-safehouse/.rex/roster.toml "$HOME"/.config/agent-safehouse/.herdr/roster.toml "$HOME"/projects/*/.rex/roster.toml "$HOME"/projects/*/.herdr/roster.toml "$HOME"/projects/*/*/.rex/roster.toml "$HOME"/projects/*/*/.herdr/roster.toml; do
+for f in "$HOME"/.config/agent-safehouse/.rex/roster.toml "$HOME"/.config/agent-safehouse/.herdr/roster.toml "$PROJECTS"/*/.rex/roster.toml "$PROJECTS"/*/.herdr/roster.toml "$PROJECTS"/*/*/.rex/roster.toml "$PROJECTS"/*/*/.herdr/roster.toml; do
   [ -f "$f" ] && grep -q "^prefix *= *\"$prefix\"" "$f" && { echo "prefix '$prefix' is already used in $f" >&2; exit 1; }
 done
 REX="$(command -v rex 2>/dev/null || echo "${REX_BIN_DIR:-}/rex")"
