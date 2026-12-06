@@ -1,0 +1,12 @@
+# Keep the policy minimal: find grants that are too broad, duplicated, stale or unexplained.
+name = "audit"
+tab_label = "__PREFIX__-audit"
+purpose = "a ranked list of policy risks in local-overrides.sb, each with a narrower replacement rule and what it might break"
+outputs = ".rex/handoffs/audit/<date>.md; the lead turns accepted findings into policy edits and ROSTER.md entries"
+cwd = "__HOME__/.config/agent-safehouse"
+notes = "Read-only. Start with: allows with whole-system scope ((remote tcp), /tmp, /Applications, mach-register), duplicated blocks, and the sandbox escape through Rex run (and herdr-core, if it is granted) for any agent that can reach its socket."
+
+[[members]]
+role = "auditor"                      # .rex/roles/auditor.md
+name = "__PREFIX__-audit-auditor"
+agent = "claude"

@@ -23,16 +23,18 @@ The folder layout, the naming standard (`<slug>-<title>`, `<prefix>-<team>`, `<p
 
 ## Before touching anything
 
-1. **Stop the old team.** Ask Aaron to have the Herdr lead sweep, write `.herdr/handoffs/lead.md`, and stop. If you are in Herdr yourself (`HC_TERMINAL_ID` is set) you can check with `hc ls`. Proceed when the handoff is fresh and no agent of this project is `working` in Herdr. If Herdr is already gone, the handoff on disk is all you have; say so.
+1. **Stop the old team.** Ask Aaron to have the Herdr lead sweep, write `.herdr/handoffs/lead.md`, and stop. A Rex pane can still run `hc`, so with his go-ahead you can ask the old lead yourself (`hc send <its address> "…"`), wait until the file is written and its status is no longer `working`, and check with `hc ls`. Don't move the folder while it is still writing. Proceed when the handoff is fresh and no agent of this project is `working` in Herdr. If Herdr is already gone, the handoff on disk is all you have; say so.
 2. **Check git.** `git status --short .herdr`. Uncommitted roster work stays as is through the move.
 3. **Find every reference** to the old folder, the old commands and the lead's name, in and out of the repo:
 
    ```bash
    grep -rnI --exclude-dir=.git --exclude-dir=node_modules -e '\.herdr' -e 'start_lead_role' -e 'herdr-team' -e '\bhc \(run\|send\|ls\|get\|read\|kill\|rm\|label\|wait\)' -e 'herdr-app' -e 'HC_TERMINAL_ID' . | grep -v '/handoffs/'
    grep -rnI '<lead name>\|<project path>/.herdr' ~/.hermes/scripts ~/.hermes/cron 2>/dev/null
+   grep -lI 'hc send\|agent=<lead name>' ~/.local/bin/* ~/Library/LaunchAgents/*.plist 2>/dev/null   # scheduled jobs that message the lead
    ```
 
    Old handoffs are history: leave their text alone.
+4. **Check the sandbox reaches Rex.** `~/projects/rex-team/install.sh --check | grep 'sandbox -> Rex'` must say `ok`. If it says `NOT OK`, members of the new team won't see their pane or be able to report. Tell Aaron; on a Mac the fix is `mac/install-rex-grants.sh` (see `mac/README.md`), which is his decision. The folder move can go ahead, but list it as the new lead's first job in `handoffs/lead.md`.
 
 ## The move
 
@@ -44,7 +46,7 @@ The folder layout, the naming standard (`<slug>-<title>`, `<prefix>-<team>`, `<p
 3. **Every other file in `.rex/` except history** (`lead.md`, `roles/`, `teams/`, watch playbooks, helper scripts such as `bin/roster`): replace Herdr commands using the table below, and `.herdr/` paths with `.rex/`. In each `roles/<role>.md`, the reporting paragraph becomes the one in [`templates/role.md`](templates/role.md). Old handoffs, old member briefs (`briefs/`) and `history` entries are history; leave them alone.
 4. **`state/active.json`:** every team in it is closed now. Set `"teams": {}`, add `"block": ""` to `lead`, and add a `history` entry: `"<date> moved to Rex; teams <names> closed with Herdr"`. Keep the `tab` and `task` notes for the teams worth reopening in `handoffs/lead.md`.
 5. **README and `CLAUDE.md` / `AGENTS.md`:** replace the Herdr team section and pointer with the ones in [`templates/readme-section.md`](templates/readme-section.md).
-6. **Everything else step 3 of "Before touching anything" found:** helper scripts, watcher playbooks and cron scripts that prompt the lead by name. A script that sent to the lead with `hc send` now needs the lead's session and pane label: `rex-tell -s <slug> <slug>-<title> "…"` from inside a Rex pane, or `rex send -s <slug> -b <slug>-<title> "…" && rex send-key -s <slug> -b <slug>-<title> enter` from outside one. Run each once to prove it works. If one can't move now, stop and tell Aaron; don't leave two rosters.
+6. **Everything else step 3 of "Before touching anything" found:** helper scripts, watcher playbooks and cron scripts that prompt the lead by name. A script that sent to the lead with `hc send` now needs the lead's session and pane label: `rex-tell -s <slug> <slug>-<title> "…"` from inside a Rex pane, or `rex send -s <slug> -b <slug>-<title> "…" && rex send-key -s <slug> -b <slug>-<title> enter` from outside one. Run each once to prove it works; if the target pane doesn't exist yet (the new lead hasn't started), make the script try Rex first and fall back to Herdr, and list the untested route in `handoffs/lead.md`. If one can't move now, stop and tell Aaron; don't leave two rosters.
 
 | Herdr | Rex |
 |---|---|

@@ -59,7 +59,25 @@ else
 fi
 have jq   && say "jq: present" || say "jq: MISSING (leads and rex-tell use it to read rex JSON; brew install jq)"
 have safe && say "safe (sandbox launcher): $(command -v safe)" \
-          || say "safe: MISSING. Team members start as 'safe claude ...'. The staging agent / agent-safehouse setup provides ~/.local/bin/safe"
+          || say "safe: MISSING. Team members start as 'safe claude ...'. On a Mac, mac/install-rex-grants.sh writes it (see mac/README.md)"
+
+# --- can a sandboxed member see its pane and reach Rex? ----------------------
+# Members start as `safe claude ...`; without this they can't find their pane or report.
+if have safe && [ -n "${REX_BLOCK:-}" ]; then
+  if ! ( : >>"$HOME/.local/bin/.rex-team-probe" ) 2>/dev/null; then
+    say "sandbox -> Rex: not checked (this shell is itself sandboxed)"
+  else
+    rm -f "$HOME/.local/bin/.rex-team-probe"
+    seen=$(safe bash -c 'echo "$REX_BLOCK"; r=$(command -v rex) || r="$REX_BIN_DIR/rex"; "$r" whoami --json 2>/dev/null | grep -o "\"block_id\": *\"[^\"]*\""' 2>/dev/null || true)
+    if printf '%s\n' "$seen" | head -1 | grep -qxF "$REX_BLOCK" && printf '%s\n' "$seen" | grep -qF "$REX_BLOCK\""; then
+      say "sandbox -> Rex: ok (safe sees REX_BLOCK and reaches the Rex server)"
+    else
+      say "sandbox -> Rex: NOT OK. Sandboxed members can't see their pane or reach Rex. On a Mac: bash $ROOT/mac/install-rex-grants.sh --check, then without --check (the machine owner's decision; see mac/README.md)"
+    fi
+  fi
+elif have safe; then
+  say "sandbox -> Rex: not checked (run install.sh from a Rex pane to check it)"
+fi
 
 # --- links: this repo's skills and rex-tell, so git pull updates them -------
 link() {   # what source dest
