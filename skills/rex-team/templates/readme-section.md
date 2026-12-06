@@ -2,7 +2,7 @@
 
 ## Agent team (Rex)
 
-This project is run by a Rex lead named **`<slug>-<title>`**. Start it by opening a Claude session in a Rex tab at the project root and typing `/start_rex_lead`. Aaron talks to the lead; the lead opens one tab per team (`<prefix>-<team>`), one pane per member (labelled `<prefix>-<team>-<role>`), and closes them when their work is done.
+This project is run by a Rex lead named **`<slug>-<title>`**. Start it by opening a Claude session in a Rex tab at the project root and typing `/start_rex_lead`. The user talks to the lead; the lead opens one tab per team (`<prefix>-<team>`), one pane per member (labelled `<prefix>-<team>-<role>`), and closes them when their work is done.
 
 | Team | Purpose | Members |
 |---|---|---|
