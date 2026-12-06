@@ -1,7 +1,5 @@
 # Status, support and contributing
 
-<!-- DRAFT for the owner's choice: see decision 6 in notes/release/2026-12-06-audit.md. Remove this line when settled. -->
-
 ## Status
 
 rex-team is one person's working setup, published as it is in case it is useful to others. It is used daily on a few machines (macOS and Linux) and changes when that use turns up a problem. It tracks one Rex version at a time (the README names it); a Rex update can break it until it catches up.
