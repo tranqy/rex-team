@@ -31,16 +31,29 @@ Rex is one server and one CLI, `rex`. A **session** holds a project's tabs. A **
    rex block rename "$REX_BLOCK" <lead-name>
    ```
 
-   Your session's label should be `[defaults].session`. If it is something else, tell Aaron and rename it only when he says so (`rex session rename <slug>`).
-3. **Read what the last lead left:** `.rex/lead.md`, `.rex/handoffs/lead.md`, `.rex/state/active.json`.
-4. **Reconcile with live state.** Compare `active.json` with the panes carrying your prefix:
+3. **Move into the project's session.** The lead and its team tabs live in the session labelled `[defaults].session` (the slug), never in a session shared with other work. Compare it with your session's label (`rex session inspect --json | jq -r .label`); if they match, go on. Otherwise find sessions with that label: `rex ls --json | jq -r --arg s <slug> '.sessions[] | select(.label==$s) | .session_id'`.
+   - **One found:** move your tab there: `rex window move "$(rex whoami --json | jq -er '.window_id')" --to <session ID> --focus`.
+   - **More than one:** stop and ask Aaron which to use.
+   - **None, and your session holds only your tab** (`rex window ls --json`): it is yours; `rex session rename <slug>`.
+   - **None, and your session holds other tabs:** create the session, move your tab into it, and close the shell tab that `rex new` opens:
+
+     ```bash
+     s=$(rex new <slug> -c <project root> --json | jq -er '.session_id')
+     spare=$(rex window ls -s "$s" --json | jq -er '.windows[0].window_id')
+     rex window move "$(rex whoami --json | jq -er '.window_id')" --to "$s" --focus
+     rex window close -s "$s" "$spare"
+     ```
+
+   Moving a tab keeps its panes, their block IDs and the programs in them running, so you keep working through the move, and later `rex` commands act on the new session because it holds `$REX_BLOCK`. Leave the old session and its other tabs alone. Tell Aaron you moved, since his Rex app may still be showing the old session. (Checked on Rex 1.0.1.)
+4. **Read what the last lead left:** `.rex/lead.md`, `.rex/handoffs/lead.md`, `.rex/state/active.json`.
+5. **Reconcile with live state.** Compare `active.json` with the panes carrying your prefix:
 
    ```bash
    rex block ls --json | jq -r --arg p "<prefix>-" '.blocks[] | select(.label | startswith($p)) | "\(.block_id) \(.label)"'
    ```
 
    Members do not end when a lead ends, and they keep running when the Rex app closes, so expect to find some. After a restart of the Rex server a member is not resumed: its pane comes back as a plain shell that still carries the member's label (`program_status` has no record and `process` shows a shell in the foreground). Close such a pane, and start the member again through `safe` only if its task is still needed. Match by label first, then by the block ID in `active.json`. Fix `active.json` to match what is live. Members that `active.json` does not explain are leftovers: sweep them (below).
-5. **Report to Aaron** in a few lines: what is open, what each team was last doing, what is waiting on him, what you propose now. Reopening a closed team is his call.
+6. **Report to Aaron** in a few lines: what is open, what each team was last doing, what is waiting on him, what you propose now. Reopening a closed team is his call.
 
 ## Your team lives in tabs
 
@@ -103,7 +116,7 @@ Idle agents cost memory and tokens and clutter Aaron's window. Nothing in Rex cl
 
 - **Close a member the moment its work is verified.** Ask it for a handoff in `.rex/handoffs/<team>/<date>.md` (skip this for a one-shot answer you already have), confirm the file exists, then `rex block close <block ID>`. A tab closes by itself with its last pane. Update `active.json` in the same breath.
 - **Keep a member only for a named next task** that starts this session and needs its context. "Might be useful later" is a reason to close.
-- **Sweep before every report to Aaron and before you stop:** list your prefix (On start, step 4) and close every member whose state is not `working` and that has no named next task. Say in the report what you closed.
+- **Sweep before every report to Aaron and before you stop:** list your prefix (On start, step 5) and close every member whose state is not `working` and that has no named next task. Say in the report what you closed.
 - **At most four members live at once** unless Aaron asks for more. Close one before opening a fifth.
 - Your prefix is your property line. Close any pane carrying it, whichever lead session opened it. Leave other sessions and their panes alone, and ask Aaron about anything in your session that does not carry your prefix.
 

@@ -16,7 +16,7 @@ The lead's operating rules live in one place, [`LEAD-PROTOCOL.md`](LEAD-PROTOCOL
 |---|---|---|
 | Folder | `.rex/` at the project root | `.rex/roster.toml` |
 | Slug | project folder name, lowercased, `[a-z0-9-]` | `bank-twin` |
-| Session label | the slug | `bank-twin` |
+| Session label | the slug; the lead and its team tabs live there alone | `bank-twin` |
 | Title | the lead's role word; `lead` unless Aaron picks another | `ceo` |
 | Lead name: the label of its tab and its pane | `<slug>-<title>` | `bank-twin-ceo` |
 | Start command | `/start_rex_lead`, the same in every project | reads `[lead]` from `.rex/roster.toml` |

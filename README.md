@@ -44,7 +44,7 @@ Machines differ in two ways the installer has to know about. Put them in `~/.con
 
 | Herdr | Rex | What the standard does about it |
 |---|---|---|
-| space > tab > pane | session > window (tab) > block (pane) | session label is the project slug |
+| space > tab > pane | session > window (tab) > block (pane) | each project gets its own session, labelled with the slug; the lead moves its tab there on start |
 | unique names, plus `key=value` labels | one label per pane, not unique | the label is the member's name; the lead checks it is free and records block IDs |
 | `$HC_TERMINAL_ID` | `$REX_BLOCK` | a full block ID is the address |
 | members end with the lead | members keep running, also across an app restart | the lead's sweep on start and before stop is the only cleanup |
