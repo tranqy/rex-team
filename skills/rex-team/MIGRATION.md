@@ -58,6 +58,7 @@ The folder layout, the naming standard (`<slug>-<title>`, `<prefix>-<team>`, `<p
 | `hc run --bg --name <name> --cwd <dir> --label … --label herdr.space=<space> -- <command> "<task>"` (first member of a team) | `rex run --label <name> --focus=false -c <dir> --json -- <command> "<task>"`, then `rex window rename <window_id> <prefix>-<team>` |
 | the same with `--label herdr.tab=<tab>` (further members) | `rex split -b <a live pane of the tab> --split=right --label <name> --focus=false -c <dir> --json -- <command> "<task>"` |
 | `--outlive-parent` | nothing: every member outlives the lead |
+| `hc run --bg --outlive-parent --keep` (a service: bridge, server) | a pane `<prefix>-svc-<service>` in the `<prefix>-svc` tab of the project's session, recorded under `services` in `active.json` (`LEAD-PROTOCOL.md`); never a separate session |
 | `hc send <name> "…"` | `rex-tell <block ID or label> "…"` |
 | `hc send --wait` | `rex-tell`, then the status poll loop in `LEAD-PROTOCOL.md` |
 | `hc ls --label agent=<name> --json \| jq -r '.terminals[0].address'` | `rex block ls --json \| jq -r --arg n <name> '.blocks[] \| select(.label==$n) \| .block_id'` |

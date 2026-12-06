@@ -31,7 +31,7 @@ Rex is one server and one CLI, `rex`. A **session** holds a project's tabs. A **
    rex block rename "$REX_BLOCK" <lead-name>
    ```
 
-3. **Move into the project's session.** The lead and its team tabs live in the session labelled `[defaults].session` (the slug), never in a session shared with other work. Compare it with your session's label (`rex session inspect --json | jq -r .label`); if they match, go on. Otherwise find sessions with that label: `rex ls --json | jq -r --arg s <slug> '.sessions[] | select(.label==$s) | .session_id'`.
+3. **Move into the project's session.** The lead and its team tabs live in the session labelled `[defaults].session` (the slug), never in a session shared with other work. Everything the project runs in Rex lives in that one session: the lead, its teams and its services. Never create a second session for the project (no `<slug>-svc`, no session per team). Compare it with your session's label (`rex session inspect --json | jq -r .label`); if they match, go on. Otherwise find sessions with that label: `rex ls --json | jq -r --arg s <slug> '.sessions[] | select(.label==$s) | .session_id'`.
    - **One found:** move your tab there: `rex window move "$(rex whoami --json | jq -er '.window_id')" --to <session ID> --focus`.
    - **More than one:** stop and ask Aaron which to use.
    - **None, and your session holds only your tab** (`rex window ls --json`): it is yours; `rex session rename <slug>`.
@@ -52,13 +52,20 @@ Rex is one server and one CLI, `rex`. A **session** holds a project's tabs. A **
    rex block ls --json | jq -r --arg p "<prefix>-" '.blocks[] | select(.label | startswith($p)) | "\(.block_id) \(.label)"'
    ```
 
-   Members do not end when a lead ends, and they keep running when the Rex app closes, so expect to find some. After a restart of the Rex server a member is not resumed: its pane comes back as a plain shell that still carries the member's label (`program_status` has no record and `process` shows a shell in the foreground). Close such a pane, and start the member again through `safe` only if its task is still needed. Match by label first, then by the block ID in `active.json`. Fix `active.json` to match what is live. Members that `active.json` does not explain are leftovers: sweep them (below).
+   Members do not end when a lead ends, and they keep running when the Rex app closes, so expect to find some. After a restart of the Rex server a member is not resumed: its pane comes back as a plain shell that still carries the member's label (`program_status` has no record and `process` shows a shell in the foreground). Close such a pane, and start the member again through `safe` only if its task is still needed. Match by label first, then by the block ID in `active.json`. Fix `active.json` to match what is live, `services` included. A tab of yours found in another session (an older `<slug>-svc`, say) moves into yours: `rex window move <window ID> --to <your session ID>`; then close the emptied session only if nothing else is in it. Members that `active.json` does not explain are leftovers: sweep them (below).
 6. **Report to Aaron** in a few lines: what is open, what each team was last doing, what is waiting on him, what you propose now. Reopening a closed team is his call.
 
 ## Your team lives in tabs
 
 - Your tab is yours alone. Members never start in it.
 - One tab per team, labelled `<prefix>-<team>`, in your session. One pane per member, labelled `<prefix>-<team>-<role>`.
+- Long-running services the project keeps up (a bridge, a dev server, a watcher) go in one tab labelled `<prefix>-svc`, one pane per service labelled `<prefix>-svc-<service>`. Open the first with `rex run --label <prefix>-svc-<service> --focus=false -c <dir> --json -- <command>` and rename its tab, then `rex split` further services beside it, as for a team. A service is not a member: no `safe` unless it needs the sandbox, never swept. Record it in `active.json` under `services`, with its block ID and the command that restarts it:
+
+  ```json
+  "services": { "<prefix>-svc-<service>": { "block": "block:…", "command": "<argv>", "cwd": "<dir>" } }
+  ```
+
+  On start, a service whose pane came back as a plain shell after a server restart gets its command sent again (`rex send -b <block> '<command>' && rex send-key -b <block> enter`).
 - `[agents.<kind>].command` in `roster.toml` is the argv that starts a member, with the sandbox launcher first. Never start a member with a bare `claude`: Rex starts programs outside the sandbox.
 - **Open a team** with its first member, then name the tab and start the rest beside it:
 
@@ -116,9 +123,9 @@ Idle agents cost memory and tokens and clutter Aaron's window. Nothing in Rex cl
 
 - **Close a member the moment its work is verified.** Ask it for a handoff in `.rex/handoffs/<team>/<date>.md` (skip this for a one-shot answer you already have), confirm the file exists, then `rex block close <block ID>`. A tab closes by itself with its last pane. Update `active.json` in the same breath.
 - **Keep a member only for a named next task** that starts this session and needs its context. "Might be useful later" is a reason to close.
-- **Sweep before every report to Aaron and before you stop:** list your prefix (On start, step 5) and close every member whose state is not `working` and that has no named next task. Say in the report what you closed.
+- **Sweep before every report to Aaron and before you stop:** list your prefix (On start, step 5) and close every member whose state is not `working` and that has no named next task. Panes under `services` in `active.json` are not members: leave them running. Say in the report what you closed.
 - **At most four members live at once** unless Aaron asks for more. Close one before opening a fifth.
-- Your prefix is your property line. Close any pane carrying it, whichever lead session opened it. Leave other sessions and their panes alone, and ask Aaron about anything in your session that does not carry your prefix.
+- Your prefix is your property line. Close any member pane carrying it, whichever lead session opened it; never a service. Leave other sessions and their panes alone, and ask Aaron about anything in your session that does not carry your prefix.
 
 ## Aaron's decisions
 

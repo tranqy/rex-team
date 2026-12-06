@@ -16,13 +16,14 @@ The lead's operating rules live in one place, [`LEAD-PROTOCOL.md`](LEAD-PROTOCOL
 |---|---|---|
 | Folder | `.rex/` at the project root | `.rex/roster.toml` |
 | Slug | project folder name, lowercased, `[a-z0-9-]` | `bank-twin` |
-| Session label | the slug; the lead and its team tabs live there alone | `bank-twin` |
+| Session label | the slug; the project's only session, holding the lead, its teams and its services | `bank-twin` |
 | Title | the lead's role word; `lead` unless Aaron picks another | `ceo` |
 | Lead name: the label of its tab and its pane | `<slug>-<title>` | `bank-twin-ceo` |
 | Start command | `/start_rex_lead`, the same in every project | reads `[lead]` from `.rex/roster.toml` |
 | Prefix | 2 to 4 letters, unique among `.rex/roster.toml` and `.herdr/roster.toml` files on this machine | `bt` |
 | Team tab label | `<prefix>-<team>` | `bt-core` |
 | Member name: its pane label | `<prefix>-<team>-<role>` | `bt-core-dev` |
+| Service tab, and its panes | `<prefix>-svc`; `<prefix>-svc-<service>` | `bt-svc`, `bt-svc-api` |
 
 Keep names to 1 to 32 of `a-z 0-9 - _`. Rex accepts any label and does not keep labels unique, so the slug and prefix are what keep names from colliding. How labels, tabs and block IDs work at run time is in [`LEAD-PROTOCOL.md`](LEAD-PROTOCOL.md).
 
@@ -33,7 +34,7 @@ Keep names to 1 to 32 of `a-z 0-9 - _`. Rex accepts any label and does not keep 
   roles/<role>.md      one brief per member role
   teams/<team>.toml    purpose, outputs, cwd, members
   handoffs/lead.md     what the last lead left; handoffs/<team>/<date>.md per team
-  state/active.json    which teams and members are open now
+  state/active.json    which teams, members and services are open now
 ```
 
 Rex reads nothing from a project folder (its config is `~/.config/rex/init.lua`), so `.rex/` is ours alone.
