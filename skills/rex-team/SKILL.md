@@ -12,18 +12,18 @@ The lead's operating rules live in one place, [`LEAD-PROTOCOL.md`](LEAD-PROTOCOL
 
 ## The standard
 
-| Thing | Rule | Example (`~/projects/bank-twin`, title `ceo`) |
+| Thing | Rule | Example (`~/projects/shop-api`, title `ceo`) |
 |---|---|---|
 | Folder | `.rex/` at the project root | `.rex/roster.toml` |
-| Slug | project folder name, lowercased, `[a-z0-9-]` | `bank-twin` |
-| Session label | the slug; the project's only session, holding the lead, its teams and its services | `bank-twin` |
+| Slug | project folder name, lowercased, `[a-z0-9-]` | `shop-api` |
+| Session label | the slug; the project's only session, holding the lead, its teams and its services | `shop-api` |
 | Title | the lead's role word; `lead` unless the user picks another | `ceo` |
-| Lead name: the label of its tab and its pane | `<slug>-<title>` | `bank-twin-ceo` |
+| Lead name: the label of its tab and its pane | `<slug>-<title>` | `shop-api-ceo` |
 | Start command | `/start_rex_lead`, the same in every project | reads `[lead]` from `.rex/roster.toml` |
-| Prefix | 2 to 4 letters, unique among `.rex/roster.toml` and `.herdr/roster.toml` files on this machine | `bt` |
-| Team tab label | `<prefix>-<team>` | `bt-core` |
-| Member name: its pane label | `<prefix>-<team>-<role>` | `bt-core-dev` |
-| Service tab, and its panes | `<prefix>-svc`; `<prefix>-svc-<service>` | `bt-svc`, `bt-svc-api` |
+| Prefix | 2 to 4 letters, unique among `.rex/roster.toml` and `.herdr/roster.toml` files on this machine | `sa` |
+| Team tab label | `<prefix>-<team>` | `sa-core` |
+| Member name: its pane label | `<prefix>-<team>-<role>` | `sa-core-dev` |
+| Service tab, and its panes | `<prefix>-svc`; `<prefix>-svc-<service>` | `sa-svc`, `sa-svc-web` |
 
 Keep names to 1 to 32 of `a-z 0-9 - _`. Rex accepts any label and does not keep labels unique, so the slug and prefix are what keep names from colliding. How labels, tabs and block IDs work at run time is in [`LEAD-PROTOCOL.md`](LEAD-PROTOCOL.md).
 
@@ -46,7 +46,8 @@ Rex reads nothing from a project folder (its config is `~/.config/rex/init.lua`)
 2. **Fix the names.** Slug from the folder; title from the argument or `lead`; prefix by proposing one and checking it is free:
 
    ```bash
-   grep -hs '^prefix' ~/projects/*/.rex/roster.toml ~/projects/*/*/.rex/roster.toml ~/projects/*/.herdr/roster.toml ~/projects/*/*/.herdr/roster.toml
+   PROJECTS=~/projects   # configuration: the folder this machine keeps its projects in
+   grep -hs '^prefix' "$PROJECTS"/*/.rex/roster.toml "$PROJECTS"/*/*/.rex/roster.toml "$PROJECTS"/*/.herdr/roster.toml "$PROJECTS"/*/*/.herdr/roster.toml
    rex ls -q --short=false | while read -r s; do rex block ls -s "$s" --json | jq -r '.blocks[].label'; done | sort -u
    rex ls --json | jq -r '.sessions[].label'
    ```

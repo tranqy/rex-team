@@ -29,12 +29,14 @@ The folder layout, the naming standard (`<slug>-<title>`, `<prefix>-<team>`, `<p
 
    ```bash
    grep -rnI --exclude-dir=.git --exclude-dir=node_modules -e '\.herdr' -e 'start_lead_role' -e 'herdr-team' -e '\bhc \(run\|send\|ls\|get\|read\|kill\|rm\|label\|wait\)' -e 'herdr-app' -e 'HC_TERMINAL_ID' . | grep -v '/handoffs/'
+   # scheduled jobs that message the lead. Configuration: list the places this machine keeps them
+   # (here a Hermes agent's scripts and cron, personal scripts, and macOS launchd jobs).
    grep -rnI '<lead name>\|<project path>/.herdr' ~/.hermes/scripts ~/.hermes/cron 2>/dev/null
-   grep -lI 'hc send\|agent=<lead name>' ~/.local/bin/* ~/Library/LaunchAgents/*.plist 2>/dev/null   # scheduled jobs that message the lead
+   grep -lI 'hc send\|agent=<lead name>' ~/.local/bin/* ~/Library/LaunchAgents/*.plist 2>/dev/null
    ```
 
    Old handoffs are history: leave their text alone.
-4. **Check the sandbox reaches Rex.** `~/projects/rex-team/install.sh --check | grep 'sandbox -> Rex'` must say `ok`. If it says `NOT OK`, members of the new team won't see their pane or be able to report. Tell the user; on a Mac the fix is `mac/install-rex-grants.sh` (see `mac/README.md`), which is their decision. The folder move can go ahead, but list it as the new lead's first job in `handoffs/lead.md`.
+4. **Check the sandbox reaches Rex.** `"$(cd -P ~/.claude/skills/rex-team/../.. && pwd)/install.sh" --check | grep 'sandbox -> Rex'` must say `ok` (the installed skill is a link into the rex-team repo, wherever it was cloned). If it says `NOT OK`, members of the new team won't see their pane or be able to report. Tell the user; the fix is a grant in the machine's sandbox (the README's "The sandbox launcher"; for Agent Safehouse on a Mac, `mac/install-rex-grants.sh`), which is their decision. The folder move can go ahead, but list it as the new lead's first job in `handoffs/lead.md`.
 
 ## The move
 
