@@ -20,11 +20,11 @@ Run these in a **plain shell in a Rex pane**, not inside `safe` or `safehouse`: 
 
 These steps are for a fresh Mac. If the Mac already runs agents in Herdr with a `staging` agent, read [A Mac that already runs Herdr](#a-mac-that-already-runs-herdr) first: some steps change or are skipped.
 
-1. **Install the tools.** Rex (then `rex skill setup`), and:
+1. **Install the tools.** Rex (then `rex skill setup`), and the lines below. `RT` is where you keep the clone; set it in every shell that runs the commands on this page. The command blocks here carry no `#` comments, because zsh without `setopt interactivecomments` runs a pasted `#` as a command, and `RT=… # note` then never sets `RT`.
 
    ```sh
    brew install jq eugene1g/safehouse/agent-safehouse
-   RT=~/projects/rex-team            # configuration: where you keep the clone; set it in every shell that runs the commands below
+   RT=~/projects/rex-team
    git clone https://github.com/tranqy/rex-team.git "$RT"
    ```
 
@@ -32,8 +32,10 @@ These steps are for a fresh Mac. If the Mac already runs agents in Herdr with a 
 
 3. **Grant Rex, and write `safe` if it is missing.** This lets every sandboxed agent start programs outside the sandbox through Rex (see below), so it is the machine owner's decision:
 
+   The first line reports what it would do, and exits with an error until the grant is in:
+
    ```sh
-   bash "$RT"/mac/install-rex-grants.sh --check   # what it would do
+   bash "$RT"/mac/install-rex-grants.sh --check
    bash "$RT"/mac/install-rex-grants.sh
    ```
 
@@ -51,9 +53,11 @@ These steps are for a fresh Mac. If the Mac already runs agents in Herdr with a 
 
 6. **Give staging its team and install the standard.** If `~/.config/agent-safehouse/.herdr/` exists, don't run the first command: migrate it (`skills/rex-team/MIGRATION.md`, done by `/start_rex_lead`).
 
+   `install.sh` adds the skills, `rex-tell` and the CLAUDE.md sections; its check now covers step 3.
+
    ```sh
    bash "$RT"/mac/install-staging-team.sh <prefix>
-   "$RT"/install.sh       # skills, rex-tell, CLAUDE.md sections; its check now covers step 3
+   "$RT"/install.sh
    ```
 
 7. **Keep staging in prompting mode:**
@@ -67,20 +71,20 @@ These steps are for a fresh Mac. If the Mac already runs agents in Herdr with a 
 
 ## Check it worked
 
-From the staging pane:
+From the staging pane. Expect, line by line: a block ID; `unsandboxed` (or `Operation not permitted` if staging runs [inside the sandbox](#staging-inside-the-sandbox)); this pane's ID; `sandbox -> Rex: ok`.
 
 ```sh
-echo "$REX_BLOCK"                                        # set
+echo "$REX_BLOCK"
 touch ~/.local/bin/.w && rm ~/.local/bin/.w && echo unsandboxed
-rex block ls -s staging --json | jq -r '.blocks[] | select(.label=="staging") | .block_id'   # this pane
-"$RT"/install.sh --check | grep 'sandbox -> Rex'                               # ok
+rex block ls -s staging --json | jq -r '.blocks[] | select(.label=="staging") | .block_id'
+"$RT"/install.sh --check | grep 'sandbox -> Rex'
 ```
 
-From another project's Claude session (started with `claude`, so sandboxed):
+From another project's Claude session (started with `claude`, so sandboxed). Expect the same ID twice, then `Operation not permitted`, as it should be:
 
 ```sh
-echo "$REX_BLOCK"; rex whoami --json | jq -r .block_id   # the same ID
-touch ~/.local/bin/.w                                    # Operation not permitted, as it should be
+echo "$REX_BLOCK"; rex whoami --json | jq -r .block_id
+touch ~/.local/bin/.w
 ```
 
 ## What we learned

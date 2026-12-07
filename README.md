@@ -15,11 +15,13 @@ Written against Rex 1.0.1 (API revision 31) on macOS and Linux. Status and suppo
 
 ## Install
 
+Clone it anywhere (the installer links back to it), report what it would do, then install:
+
 ```sh
-git clone https://github.com/tranqy/rex-team.git     # anywhere; the installer links back to it
+git clone https://github.com/tranqy/rex-team.git
 cd rex-team
-./install.sh --check     # report only
-./install.sh             # install
+./install.sh --check
+./install.sh
 ```
 
 `install.sh` is safe to re-run. It does four things:
