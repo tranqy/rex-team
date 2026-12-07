@@ -22,6 +22,7 @@ STAGING_MD=none                           # optional; see --staging-md
 [ -d "$HOME/.config/agent-safehouse" ] && STAGING_MD="$ROOT/mac/claude-md-staging.md"
 MACHINE_ENV="$HOME/.config/rex-team/install.env"
 CHECK=0
+FAILED=0
 
 expand() { case "$1" in "~/"*) printf '%s\n' "$HOME/${1#\~/}" ;; *) printf '%s\n' "$1" ;; esac; }
 if [ -f "$MACHINE_ENV" ]; then   # KEY=value lines, read as data (never sourced)
@@ -50,10 +51,14 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 # --- the programs -----------------------------------------------------------
 # Inside a sandbox bash may not find rex on PATH; Rex puts its folder in REX_BIN_DIR.
+# Outside a Rex pane rex may not be on PATH at all; on macOS the CLI ships inside the app.
 REX=rex
-have rex || { [ -n "${REX_BIN_DIR:-}" ] && REX="$REX_BIN_DIR/rex"; }
+MAC_REX="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+if ! have rex; then
+  if [ -n "${REX_BIN_DIR:-}" ]; then REX="$REX_BIN_DIR/rex"; elif [ -x "$MAC_REX" ]; then REX="$MAC_REX"; fi
+fi
 if "$REX" version >/dev/null 2>&1; then
-  say "rex: $("$REX" version | head -1)"
+  say "rex: $("$REX" version | head -1)$([ "$REX" = rex ] || echo " (not on PATH here; found at $REX)")"
   say "rex skill (installed and updated by Rex itself; 'rex skill setup' installs it):"
   "$REX" skill status 2>&1 | sed 's/^/  /' || true
 else
@@ -91,7 +96,11 @@ link() {   # what source dest
   elif [ $CHECK = 1 ]; then
     say "$what: not linked ($dest)"
   else
-    mkdir -p "$(dirname "$dest")"; ln -s "$src" "$dest"; say "$what: linked now ($dest)"
+    if mkdir -p "$(dirname "$dest")" 2>/dev/null && ln -s "$src" "$dest" 2>/dev/null; then
+      say "$what: linked now ($dest)"
+    else   # e.g. a sandboxed shell; carry on so the rest still installs
+      say "$what: COULD NOT LINK ($dest); from an unsandboxed shell: ln -s '$src' '$dest'"; FAILED=1
+    fi
   fi
 }
 for base in "$SKILLS" "$AGENTS_SKILLS"; do
@@ -135,4 +144,5 @@ if [ "$CLAUDE_MD" != "$LIVE_MD" ] && ! cmp -s "$CLAUDE_MD" "$LIVE_MD"; then
   say "CLAUDE.md: $LIVE_MD differs from $CLAUDE_MD; copy it live the way this machine does"
 fi
 
+if [ $FAILED = 1 ]; then say "Some links failed (above); make them by hand, then re-run with --check."; exit 1; fi
 say "Next: open a Claude session in a Rex tab and run /start_rex_lead in a project."

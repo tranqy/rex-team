@@ -104,7 +104,7 @@ The standard began as a team standard for Herdr (`hc` / `herdr-app`), and this i
 To move a machine's teams:
 
 1. Run `install.sh --check` to see what is missing, then `install.sh`. If it says `sandbox -> Rex: NOT OK`, fix the sandbox grant (above; `mac/install-rex-grants.sh` for Agent Safehouse) before migrating any team: members can't report without it.
-2. Migrate the `staging` team first, if the machine has one (`~/.config/agent-safehouse/.herdr/`): it owns the grants every other team will ask for. Its lead must be in a Rex session labelled `staging` with its pane labelled `staging`, which is how agents find it.
+2. Migrate the `staging` team first, if the machine has one (`~/.config/agent-safehouse/.herdr/`): it owns the grants every other team will ask for. On a Mac with Agent Safehouse, [`mac/README.md`](mac/README.md#a-mac-that-already-runs-herdr) covers keeping it reachable from agents still in Herdr, and what to remove once Herdr is retired. Its lead must be in a Rex session labelled `staging` with its pane labelled `staging`, which is how agents find it.
 3. For each project with a Herdr team, have its lead write `.herdr/handoffs/lead.md` and stop. (A Rex pane can still run `hc`, so the agent doing the migration can ask the old lead itself with `hc send`, then wait for the file and for the old lead to be idle.) Then open a Claude session in a Rex tab at the project root and run `/start_rex_lead`. It finds no `.rex/`, sees the `.herdr/` folder, and follows `MIGRATION.md` before it starts.
 4. A project not yet moved keeps working in Herdr with `/start_lead_role`. When no team is left in Herdr, retire it.
 

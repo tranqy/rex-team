@@ -8,8 +8,12 @@
 #
 # Idempotent. It replaces its own marked block in local-overrides.sb, adds missing names to the
 # SAFEHOUSE_ENV_PASS line of `safe` in place (it never rewrites the launcher, so flags added to it
-# by hand survive), adds one marked line to ~/.zshenv, backs everything up, verifies in a new
-# sandbox, restores the backups if verification fails, and logs to ROSTER.md.
+# by hand survive), adds one marked line to ~/.zshenv, and adds the names in place to any line in
+# ~/.zshrc that sets SAFEHOUSE_ENV_PASS to a fixed list (zshrc runs after zshenv, so such a line
+# would drop them). It backs everything up, verifies in a new sandbox (and through the safe()
+# function too, when ~/.zshrc defines one: in an interactive zsh that function, not the launcher,
+# is what `safe` and a `claude()` wrapper run), restores the backups if verification fails, and
+# logs to ROSTER.md.
 #
 # What it opens: an agent that can connect to Rex's socket can start programs OUTSIDE the
 # sandbox (`rex run`). Members need that to report to their lead; it is the same gap herdr-core
@@ -19,13 +23,20 @@
 #   SB=  policy file      (default ~/.config/agent-safehouse/local-overrides.sb)
 #   SAFE= launcher        (default ~/.local/bin/safe)
 #   ZENV= shell env file  (default ~/.zshenv)
+#   ZRC= interactive rc   (default ~/.zshrc; the safe() check runs only for the default)
 #   ROSTER= grant log     (default ~/.config/agent-safehouse/ROSTER.md)
 #   REQUESTER= who asked, for the log
+# Optional:
+#   SAFE_COPY= a file kept as a copy of the launcher (e.g. a setup folder's tools/safe); after a
+#              successful install it is overwritten with the edited launcher, so a reinstall from
+#              it doesn't drop the names again
 set -euo pipefail
 
 SB="${SB:-$HOME/.config/agent-safehouse/local-overrides.sb}"
 SAFE="${SAFE:-$HOME/.local/bin/safe}"
 ZENV="${ZENV:-$HOME/.zshenv}"
+ZRC="${ZRC:-$HOME/.zshrc}"
+SAFE_COPY="${SAFE_COPY:-}"
 ROSTER="${ROSTER:-$HOME/.config/agent-safehouse/ROSTER.md}"
 REQUESTER="${REQUESTER:-rex-team mac/install-rex-grants.sh, run by the machine owner}"
 BEGIN=";; >>> rex grants (install-rex-grants.sh) >>>"
@@ -36,7 +47,7 @@ CHECK=0
 case "${1:-}" in
   --check) CHECK=1 ;;
   "") ;;
-  -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,33p' "$0"; exit 0 ;;
   *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
 esac
 
@@ -116,6 +127,32 @@ safe_missing() {   # names not yet on the launcher's SAFEHOUSE_ENV_PASS line
   local line; line=$(grep -m1 'SAFEHOUSE_ENV_PASS=' "$SAFE" || true)
   for n in "${NAMES[@]}"; do case "$line" in *"$n"*) ;; *) printf '%s ' "$n" ;; esac; done
 }
+zrc_lists() {   # "<line>: <missing names|ok>" for each ZRC line that sets SAFEHOUSE_ENV_PASS to a fixed list
+  [ -f "$ZRC" ] || return 0
+  /usr/bin/python3 - "$ZRC" "${NAMES[@]}" <<'PY'
+import re,sys
+path,names=sys.argv[1],sys.argv[2:]
+for i,l in enumerate(open(path).read().split('\n'),1):
+    m=re.match(r'''^\s*(?:export\s+)?SAFEHOUSE_ENV_PASS=(["']?)([^"'$\s]*)\1\s*(?:#.*)?$''',l)
+    if m:
+        miss=[n for n in names if n not in m.group(2).split(',')]
+        print(f"{i}: {' '.join(miss) if miss else 'ok'}")
+PY
+}
+zrc_needs_names() { zrc_lists | grep -qv ': ok$'; }
+zrc_safe_fn() { [ -f "$ZRC" ] && grep -qE '^[[:space:]]*(function[[:space:]]+)?safe[[:space:]]*\(\)' "$ZRC"; }
+verify_zsh() {   # through a fresh interactive zsh, which is what `safe ...` or a claude() wrapper typed in a pane runs
+  local out
+  out=$(env -u SAFEHOUSE_ENV_PASS zsh -ic 'safe bash -c "echo REX_BLOCK=\$REX_BLOCK"' </dev/null 2>/dev/null | grep '^REX_BLOCK=' | tail -1) || true
+  say "   interactive zsh safe(): ${out:-no output}"
+  [ "$out" = "REX_BLOCK=$REX_BLOCK" ] || { say "   -> safe() in an interactive zsh does not pass REX_BLOCK (see SAFEHOUSE_ENV_PASS and safe() in $ZRC)"; return 1; }
+}
+verify_all() {
+  local ok=0
+  verify || ok=1
+  if [ "$ZRC" = "$HOME/.zshrc" ] && zrc_safe_fn; then verify_zsh || ok=1; fi
+  return $ok
+}
 verify() {   # prints the sandbox's view; returns 0 when the sandbox sees this pane and reaches Rex
   local out
   out=$("$SAFE" bash -c 'echo "REX_BLOCK=$REX_BLOCK"; r=$(command -v rex) || r="$REX_BIN_DIR/rex"; echo "rex=$r"; "$r" whoami --json' 2>&1) || true
@@ -129,10 +166,17 @@ say "== socket: $SOCK"
 m=$(safe_missing); if [ -n "$m" ]; then say "== $SAFE passes REX_*: MISSING $m"; else say "== $SAFE passes REX_*: yes"; fi
 grep -qF "$ZMARK" "$ZENV" 2>/dev/null && say "== $ZENV: has the Rex line" || say "== $ZENV: no Rex line"
 has_block && say "== $SB: has the rex block" || say "== $SB: no rex block"
+zl=$(zrc_lists)
+if [ -n "$zl" ]; then
+  say "== $ZRC sets SAFEHOUSE_ENV_PASS to a fixed list (line: REX_* names it lacks):"; printf '%s\n' "$zl" | sed 's/^/   /'
+else
+  say "== $ZRC: sets no fixed SAFEHOUSE_ENV_PASS list"
+fi
+zrc_safe_fn && say "== $ZRC defines safe(): in an interactive zsh it runs instead of $SAFE, so it is verified too"
 if [ $CHECK = 1 ]; then
   say "== the block this machine needs:"; say "$block"
   say "== verify (current state): safe bash -c 'echo \$REX_BLOCK; rex whoami --json'"
-  if verify; then say "== OK: sandboxed agents can use Rex."; else say "== NOT OK: run without --check to install."; exit 1; fi
+  if verify_all; then say "== OK: sandboxed agents can use Rex."; else say "== NOT OK: run without --check to install."; exit 1; fi
   exit 0
 fi
 
@@ -140,7 +184,9 @@ fi
 ts=$(date +%Y%m%d%H%M%S)
 sb_bak="$SB.bak.$ts"; safe_bak="$SAFE.bak.$ts"
 cp "$SB" "$sb_bak"; cp -p "$SAFE" "$safe_bak"
-restore() { cp "$sb_bak" "$SB"; cp -p "$safe_bak" "$SAFE"; }
+zrc_bak=""
+if zrc_needs_names; then zrc_bak="$ZRC.bak.$ts"; cp -p "$ZRC" "$zrc_bak"; fi
+restore() { cp "$sb_bak" "$SB"; cp -p "$safe_bak" "$SAFE"; [ -z "$zrc_bak" ] || cp -p "$zrc_bak" "$ZRC"; }
 
 # 1. launcher: add missing names to its SAFEHOUSE_ENV_PASS export, in place.
 if grep -q '^export SAFEHOUSE_ENV_PASS=' "$SAFE"; then
@@ -177,6 +223,25 @@ if ! grep -qF "$ZMARK" "$ZENV" 2>/dev/null; then
   say "== added the Rex line to $ZENV"
 fi
 
+# 2b. ~/.zshrc runs after ~/.zshenv, so a line there that sets a fixed list drops the names
+#     again: add them to that list in place.
+if [ -n "$zrc_bak" ]; then
+  /usr/bin/python3 - "$ZRC" "${NAMES[@]}" <<'PY'
+import re,sys
+path,names=sys.argv[1],sys.argv[2:]
+lines=open(path).read().split('\n')
+for i,l in enumerate(lines):
+    m=re.match(r'''^(\s*(?:export\s+)?SAFEHOUSE_ENV_PASS=)(["']?)([^"'$\s]*)(\2)(\s*(?:#.*)?)$''',l)
+    if m:
+        have=[n for n in m.group(3).split(',') if n]
+        miss=[n for n in names if n not in have]
+        if miss: lines[i]=m.group(1)+m.group(2)+','.join(have+miss)+m.group(4)+m.group(5)
+open(path,'w').write('\n'.join(lines))
+PY
+  zsh -n "$ZRC" || { restore; die "$ZRC no longer parses; restored the backups."; }
+  say "== $ZRC: REX_* names added in place (backup $zrc_bak):"; zrc_lists | sed 's/^/   /'
+fi
+
 # 3. policy: replace our block.
 awk -v b="$BEGIN" -v e="$END" '$0==b{skip=1} !skip{print} $0==e{skip=0}' "$sb_bak" >"$SB"
 printf '\n%s\n' "$block" >>"$SB"
@@ -184,9 +249,13 @@ say "== installed block (backups: $sb_bak, $safe_bak):"; say "$block"
 
 # 4. verify in a new sandbox.
 say "== verify: safe bash -c 'echo \$REX_BLOCK; rex whoami --json'"
-if ! verify; then
+if ! verify_all; then
   restore
-  die "verification failed; restored $SB and $SAFE from the backups (the $ZENV line, if added, is kept)."
+  die "verification failed; restored $SB, $SAFE and $ZRC from the backups (the $ZENV line, if added, is kept)."
+fi
+if [ -n "$SAFE_COPY" ]; then
+  cp -p "$SAFE_COPY" "$SAFE_COPY.bak.$ts" 2>/dev/null || true
+  cp -p "$SAFE" "$SAFE_COPY"; say "== copied the launcher to $SAFE_COPY"
 fi
 
 # 5. log.
@@ -195,8 +264,10 @@ fi
   printf '\n### %s: Rex access for sandboxed agents, INSTALLED and verified\n' "$(date '+%Y-%m-%d %H:%M')"
   printf -- '- Requested by: %s\n' "$REQUESTER"
   printf -- '- Launcher: `%s` SAFEHOUSE_ENV_PASS += %s (edited in place); same export added to `%s`\n' "$SAFE" "$PASS" "$ZENV"
+  [ -z "$zrc_bak" ] || printf -- '- `%s`: the names added in place to its SAFEHOUSE_ENV_PASS list (backup `%s`)\n' "$ZRC" "$zrc_bak"
+  [ -z "$SAFE_COPY" ] || printf -- '- Launcher copied to `%s`\n' "$SAFE_COPY"
   printf -- '- Opens: connect to the Rex socket, so a sandboxed agent can start programs outside the sandbox with `rex run` (accepted, like herdr-core).\n'
-  printf -- '- Verified: `safe bash -c` sees REX_BLOCK and `rex whoami` answers with this pane.\n'
+  printf -- '- Verified: `safe bash -c` sees REX_BLOCK and `rex whoami` answers with this pane%s.\n' "$(zrc_safe_fn && [ "$ZRC" = "$HOME/.zshrc" ] && echo '; so does safe() in a fresh interactive zsh')"
   printf -- '- Backups: `%s`, `%s`\n- Block:\n```scheme\n%s\n```\n' "$sb_bak" "$safe_bak" "$block"
 } >>"$ROSTER"
 say "== logged in $ROSTER. Only NEW sandbox sessions get this: restart running agents (and 'exec zsh' in open shells)."
