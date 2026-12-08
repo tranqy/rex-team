@@ -1,0 +1,27 @@
+# Rex team for staging on __HOST__. Standard: ~/.claude/skills/rex-team/SKILL.md
+# Rex does not keep pane labels unique. The slug and prefix keep this team's names its own,
+# and the lead checks a name is free before it starts a member.
+# The lead is `staging`, not `agent-safehouse-lead`: every project's agents message the pane labelled
+# `staging` in the session labelled `staging` (see ~/.claude/CLAUDE.md, "Sandbox permissions in Rex").
+# Every machine runs its own `staging` with its own prefix (e.g. host initial + "st"), so member names never collide.
+
+prefix = "__PREFIX__"                 # every team tab and member this lead opens starts with "__PREFIX__-"
+
+[lead]
+name = "staging"               # the label of the lead's tab AND pane; the lead sets both on start
+title = "lead"                 # the role word; started with /start_rex_lead
+kind = "claude"
+brief = "lead.md"
+
+# command: the argv after `rex run ... --`; the member's first task is appended.
+# It starts with `safe`, the sandbox launcher: Rex starts programs outside the sandbox.
+# A member with a Claude agent definition appends: --agent <definition>
+[agents.claude]
+kind = "claude"
+use_for = "the default seat: denial investigation, installer scripts, policy audits"
+command = ["safe", "claude", "--dangerously-skip-permissions"]
+
+[defaults]
+cwd = "__HOME__/.config/agent-safehouse"
+session = "staging"             # the label of the Rex session the lead and its team tabs live in
+max_live_members = 4

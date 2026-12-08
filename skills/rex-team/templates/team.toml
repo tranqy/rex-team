@@ -1,0 +1,13 @@
+# <one line: what this team is for>
+name = "<team>"
+tab_label = "<prefix>-<team>"
+purpose = "<what the team produces>"
+outputs = "<where its work lands: branch and PR, folder, Notion, Linear>"
+cwd = "<absolute path the members work in>"
+notes = "<what a member must know before starting; empty if nothing>"
+
+# Members that can exist. The lead starts only the ones a task needs.
+[[members]]
+role = "<role>"                       # .rex/roles/<role>.md
+name = "<prefix>-<team>-<role>"       # the member's pane label
+agent = "claude"                      # key under [agents] in roster.toml

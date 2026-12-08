@@ -1,0 +1,6 @@
+
+# Worktrees this project's own team works in
+.worktrees/
+
+# This project's own team: working state with machine paths, not part of the standard
+.rex/

@@ -1,0 +1,29 @@
+#!/bin/sh
+# rex-tell: send one tagged message to another agent's Rex pane and press Enter.
+#   rex-tell [-s SESSION] BLOCK TEXT...
+# BLOCK is a full block ID or a pane label. A full block ID works in any session.
+# SESSION (a label or ID) is needed only when BLOCK is a label in another session. The message arrives in that pane as typed input:
+#   <rex from="<your pane label>" block="<your block ID>">TEXT</rex>
+# Newlines in TEXT become spaces, because a newline would submit the message early.
+# There is no delivery receipt. Put anything long in a file and send its path.
+set -eu
+session=""
+if [ "${1:-}" = "-s" ]; then session="${2:?-s needs a session}"; shift 2; fi
+if [ $# -lt 2 ]; then echo "usage: rex-tell [-s SESSION] BLOCK TEXT..." >&2; exit 2; fi
+target="$1"; shift
+if [ -z "${REX_BLOCK:-}" ]; then echo "rex-tell: REX_BLOCK is not set (not in a Rex pane, or the sandbox did not pass it)" >&2; exit 1; fi
+if [ "$target" = "$REX_BLOCK" ]; then echo "rex-tell: refusing to type into your own pane" >&2; exit 2; fi
+# Inside Agent Safehouse, sh cannot look rex up on PATH (stat on Rex's folder is denied),
+# but it can run it by the full path Rex puts in REX_BIN_DIR.
+# A full block ID also names the session that holds it; without -s Rex looks only in yours.
+case "$target" in block:*) [ -n "$session" ] || session="$target" ;; esac
+rex=rex
+command -v rex >/dev/null 2>&1 || { [ -n "${REX_BIN_DIR:-}" ] && rex="$REX_BIN_DIR/rex"; }
+from=$("$rex" block inspect "$REX_BLOCK" --json | jq -er '.block.label')
+text=$(printf '%s' "$*" | tr '\n' ' ')
+msg="<rex from=\"$from\" block=\"$REX_BLOCK\">$text</rex>"
+if [ -n "$session" ]; then
+  "$rex" send -s "$session" -b "$target" "$msg" && "$rex" send-key -s "$session" -b "$target" enter
+else
+  "$rex" send -b "$target" "$msg" && "$rex" send-key -b "$target" enter
+fi

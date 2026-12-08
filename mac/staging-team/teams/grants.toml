@@ -1,0 +1,18 @@
+# Turn permission requests into minimal, verified grants for the lead to apply.
+name = "grants"
+tab_label = "__PREFIX__-grants"
+purpose = "for each unclear permission request: the exact paths, a minimal SBPL block, a verify command, and, when the change is more than a block, a tested installer script"
+outputs = ".rex/handoffs/grants/<request>.md; scripts in __HOME__/.config/agent-safehouse"
+cwd = "__HOME__/.config/agent-safehouse"
+notes = "Members are sandboxed: they can't read some paths and can't write the policy. Say what you couldn't see; the lead checks it from outside."
+
+# Members that can exist. The lead starts only the ones a task needs.
+[[members]]
+role = "investigator"                 # .rex/roles/investigator.md
+name = "__PREFIX__-grants-investigator"
+agent = "claude"
+
+[[members]]
+role = "scripter"                     # .rex/roles/scripter.md
+name = "__PREFIX__-grants-scripter"
+agent = "claude"
