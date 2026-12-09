@@ -18,7 +18,7 @@ Rex starts every program outside any sandbox, and the standard starts members wi
 
 The roster keeps the whole argv rather than a launcher name the lead would expand. The lead runs exactly what is written, so there is one place to read what a member starts as, a project can give one agent kind extra launcher flags, and a roster written before this page (`command = ["safe", "claude", …]`, no `[defaults].sandbox`) works unchanged.
 
-With neither line in `install.env`, `install.sh` works it out: a folder `~/.config/agent-safehouse` means `agent-safehouse`; otherwise a `safe` on `PATH` is the launcher, named `bubblewrap` if the file mentions `bwrap` and `custom` if not; otherwise nothing is configured, and the check says so until you set `SANDBOX=none` or install a launcher.
+With neither line in `install.env`, `install.sh` works it out: a folder `~/.config/agent-safehouse` means `agent-safehouse`; otherwise a `safe` on `PATH` is the launcher, named `bubblewrap` if the file mentions `bwrap` and `custom` if not; otherwise nothing is configured, and the check says so until you set `SANDBOX=none` or install a launcher. Run from inside a sandbox, a path the sandbox hides (`install.env` itself, or the Safehouse folder) counts as present, and the check says when it could not read `install.env`: grant read access to that one file if sandboxed agents should see its settings.
 
 ## The contract
 

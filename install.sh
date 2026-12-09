@@ -29,6 +29,14 @@ MACHINE_ENV="$HOME/.config/rex-team/install.env"
 CHECK=0
 
 expand() { case "$1" in "~/"*) printf '%s\n' "$HOME/${1#\~/}" ;; *) printf '%s\n' "$1" ;; esac; }
+# A sandbox can hide a path: it then reads as missing, but the error says "not permitted".
+hidden() {   # ls fails either way, so read its message, not its status (pipefail is on)
+  local err; [ ! -e "$1" ] && err=$(LC_ALL=C ls -d "$1" 2>&1 || true)
+  case "${err:-}" in *"not permitted"*) return 0 ;; *) return 1 ;; esac
+}
+present() { [ -e "$1" ] || hidden "$1"; }
+ENV_HIDDEN=0
+hidden "$MACHINE_ENV" && ENV_HIDDEN=1
 if [ -f "$MACHINE_ENV" ]; then   # KEY=value lines, read as data (never sourced)
   while IFS='=' read -r key val; do
     case "$key" in
@@ -90,10 +98,11 @@ done
 link "rex-tell" "$ROOT/bin/rex-tell" "$BIN/rex-tell"
 
 # --- the sandbox members run in (sandboxes/README.md) -------------------------
+[ $ENV_HIDDEN = 0 ] || say "install.env: $MACHINE_ENV exists but this shell can't read it (a sandbox hides it), so its settings are not applied here; the lines below are worked out from what this shell can see"
 # After the links, because the check looks for rex-tell and the skill through them.
 # Not set: an Agent Safehouse folder means that adapter; else a `safe` on PATH is the launcher.
 if [ -z "$SANDBOX" ]; then
-  if [ -d "$HOME/.config/agent-safehouse" ]; then SANDBOX=agent-safehouse
+  if present "$HOME/.config/agent-safehouse"; then SANDBOX=agent-safehouse
   elif [ -n "$LAUNCHER" ]; then SANDBOX=custom
   elif have safe; then grep -qs bwrap "$(command -v safe)" && SANDBOX=bubblewrap || SANDBOX=custom
   fi
@@ -107,7 +116,7 @@ read -ra LAUNCH <<<"$LAUNCHER" || true
 MEMBER_COMMAND="${LAUNCHER:+$LAUNCHER }claude --dangerously-skip-permissions"
 if [ -z "$STAGING_MD" ]; then
   STAGING_MD=none
-  [ "$SANDBOX" = agent-safehouse ] && [ -d "$HOME/.config/agent-safehouse" ] && STAGING_MD="$ROOT/mac/claude-md-staging.md"
+  [ "$SANDBOX" = agent-safehouse ] && present "$HOME/.config/agent-safehouse" && STAGING_MD="$ROOT/mac/claude-md-staging.md"
 fi
 
 if [ "$SANDBOX" = none ]; then
