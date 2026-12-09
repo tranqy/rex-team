@@ -37,6 +37,8 @@ Its switches show what tends to become per-launch choices rather than defaults: 
 
 ## Known gaps
 
+- **Do not `exec` into `bwrap --die-with-parent`.** That flag sets `PR_SET_PDEATHSIG`, which fires when the parent *thread* exits, not the parent process. Rex is a multithreaded server, so a sandbox exec'd straight from the pane's process has a Rex thread as its parent and is SIGKILLed when that thread goes away: members die minutes after launch, with `last_exit` `signal: killed` and no close in Rex's log. Run `bwrap` as a child of the launcher's own shell (no `exec`), so the parent is a process that lives as long as the pane. (Found on Rex 1.0.1, 2026-12-09.)
+- **Turn off the agent's self-updater inside the sandbox** (`DISABLE_AUTOUPDATER=1` for Claude Code) when its install link is read-only there: each new member otherwise downloads the same update and cannot switch to it. Update outside the sandbox instead.
 - The Rex socket is a way out (contract point 4), and so is anything else you bind that runs commands for its clients: a Docker socket is root-equivalent, and a session bus reaches the keyring.
 - The network is shared, so a member can reach anything your machine can.
 - A bind is fixed at launch. A new grant needs the wrapper edited and the member restarted.

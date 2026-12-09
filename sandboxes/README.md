@@ -24,7 +24,7 @@ With neither line in `install.env`, `install.sh` works it out: a folder `~/.conf
 
 A member is started as `<launcher> claude --dangerously-skip-permissions "<task>"` by `rex run`, in the team's `cwd`. For the team standard to work, the launcher must:
 
-1. **Be an executable on `PATH`.** Rex runs the command directly, so a shell function or alias is invisible to it. It runs its arguments inside the sandbox, keeps the terminal attached, and returns their exit status.
+1. **Be an executable on `PATH`.** Rex runs the command directly, so a shell function or alias is invisible to it. It runs its arguments inside the sandbox, keeps the terminal attached, and returns their exit status. If the sandbox kills its contents when its parent dies (bubblewrap's `--die-with-parent`), start it as a child of the launcher, never with `exec`: [`bubblewrap/README.md`](bubblewrap/README.md#known-gaps) says why.
 2. **Pass through every `REX_*` variable that is set**: `REX_BLOCK REX_SESSION REX_CLIENT REX_SERVER REX_RUNTIME_DIR REX_BIN_DIR REX_CONFIG REX_TERM`. `REX_BLOCK` is how a member knows which pane it is in. Other variables may be dropped; nothing in the standard relies on them crossing the launcher.
 3. **Let the member run `rex`, `rex-tell`, `jq` and a shell.** `rex` is found on `PATH` or as `$REX_BIN_DIR/rex`. `rex-tell` is a link into this repo's clone.
 4. **Let the member connect to the Rex server's socket** (`REX_SERVER` when set; otherwise Rex's folder in the user's runtime directory). Members report through it.
